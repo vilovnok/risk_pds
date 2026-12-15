@@ -522,6 +522,24 @@ def process_record(
 
             source_result = record.get("result")
 
+
+            logging.info(
+                "Проверка записи id=%s: Golden=%s, PENSION_CRITERIA=%s",
+                record_id,
+                len(source_result),
+                len(PENSION_CRITERIA),
+            )
+
+            logging.info(
+                "Первый критерий Golden: %s",
+                source_result[0].get("name") if source_result else None,
+            )
+
+            logging.info(
+                "Первый ожидаемый критерий: %s",
+                PENSION_CRITERIA[0] if PENSION_CRITERIA else None,
+            )
+
             criteria_evaluation = evaluate_criteria(
                 predicted_criteria=predicted_criteria,
                 source_result=source_result,
