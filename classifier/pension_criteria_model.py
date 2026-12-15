@@ -6,8 +6,10 @@ from pydantic import ValidationError
 
 from classifier.llm import GigaChatClient
 from classifier.schemas import CriteriaResult
-from classifier.prompts.pension import build_system_prompt
-
+from classifier.prompts.pension import (
+    build_system_prompt,
+    PENSION_CRITERIA,
+)
 
 class PensionCriteriaModel(Protocol):
     """Интерфейс модели оценки критериев перевода пенсии в Сбер."""
@@ -94,11 +96,7 @@ class GigaChatPensionCriteriaModel:
 
     @staticmethod
     def _parse_response(response: str) -> CriteriaResult:
-        """Разбирает и валидирует JSON-ответ модели."""
-
         cleaned_response = response.strip()
-
-        # Удаляем Markdown-обёртку, если модель её вернула.
         cleaned_response = re.sub(
             r"^```(?:json)?\s*|\s*```$",
             "",
@@ -114,31 +112,97 @@ class GigaChatPensionCriteriaModel:
             ) from exc
 
         if not isinstance(parsed_response, dict):
-            raise ValueError(
-                "Ответ модели должен быть JSON-объектом."
-            )
+            raise ValueError("Ответ модели должен быть JSON-объектом.")
 
         try:
             result = CriteriaResult.model_validate(parsed_response)
         except ValidationError as exc:
             raise ValueError(
-                f"Ответ модели не соответствует схеме "
-                f"CriteriaResult: {exc}"
+                f"Ответ модели не соответствует схеме CriteriaResult: {exc}"
             ) from exc
 
+        # Получаем все названия критериев из ответа модели.
+        actual_names = [
+            criterion.name
+            for criterion in result.criteria
+        ]
+
+        # Нормализуем названия:
+        # - убираем лишние пробелы;
+        # - заменяем переносы строк пробелами;
+        # - игнорируем регистр.
+        def normalize_name(name: str) -> str:
+            return re.sub(r"\s+", " ", name).strip().casefold()
+
+        expected_names = {
+            normalize_name(name)
+            for name in PENSION_CRITERIA
+        }
+
+        actual_normalized = [
+            normalize_name(name)
+            for name in actual_names
+        ]
+
+        actual_set = set(actual_normalized)
+
+        # Находим отсутствующие и лишние критерии.
+        missing = expected_names - actual_set
+        unexpected = actual_set - expected_names
+
+        # Находим дубликаты.
+        duplicates = {
+            name
+            for name in actual_normalized
+            if actual_normalized.count(name) > 1
+        }
+
+        # Выводим подробную диагностику.
+        print("\n========== PENSION CRITERIA DEBUG ==========")
+        print(f"Ожидалось критериев: {len(PENSION_CRITERIA)}")
+        print(f"Получено критериев: {len(actual_names)}")
+
+        print("\n--- ОТСУТСТВУЮЩИЕ КРИТЕРИИ ---")
+        if missing:
+            for name in sorted(missing):
+                print(name)
+        else:
+            print("Отсутствующих критериев нет.")
+
+        print("\n--- ЛИШНИЕ КРИТЕРИИ ---")
+        if unexpected:
+            for name in sorted(unexpected):
+                print(name)
+        else:
+            print("Лишних критериев нет.")
+
+        print("\n--- ДУБЛИКАТЫ ---")
+        if duplicates:
+            for name in sorted(duplicates):
+                print(name)
+        else:
+            print("Дубликатов нет.")
+
+        print("\n--- ВСЕ ВОЗВРАЩЁННЫЕ КРИТЕРИИ ---")
+        for index, name in enumerate(actual_names, start=1):
+            print(f"{index}. {name}")
+
+        print("============================================\n")
+
         # Проверяем количество критериев.
-        if len(result.criteria) != 33:
+        if len(result.criteria) != len(PENSION_CRITERIA):
             raise ValueError(
-                f"Модель должна вернуть ровно 33 критериев, "
-                f"получено: {len(result.criteria)}."
+                f"Модель должна вернуть ровно {len(PENSION_CRITERIA)} "
+                f"критериев, получено: {len(result.criteria)}."
             )
 
-        # Проверяем отсутствие дублирующихся названий.
-        names = [criterion.name for criterion in result.criteria]
-
-        if len(names) != len(set(names)):
+        # Проверяем соответствие названий эталонному списку.
+        if missing or unexpected or duplicates:
             raise ValueError(
-                "Ответ модели содержит дублирующиеся критерии."
+                f"Ошибка состава критериев: "
+                f"отсутствуют={len(missing)}, "
+                f"лишние={len(unexpected)}, "
+                f"дубликаты={len(duplicates)}."
             )
 
         return result
