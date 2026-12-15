@@ -127,9 +127,9 @@ class GigaChatPensionCriteriaModel:
             ) from exc
 
         # Проверяем количество критериев.
-        if len(result.criteria) != 32:
+        if len(result.criteria) != 33:
             raise ValueError(
-                f"Модель должна вернуть ровно 32 критериев, "
+                f"Модель должна вернуть ровно 33 критериев, "
                 f"получено: {len(result.criteria)}."
             )
 
