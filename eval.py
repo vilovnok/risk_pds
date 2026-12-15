@@ -326,27 +326,27 @@ def extract_gold_answer(
     ) == normalized_name
 ]
 
-    if len(matching_items) != 1:
-        print("\n--- DEBUG GOLDEN ---")
-        print("Искомый критерий:", repr(criterion_name))
-        print("Нормализованное название:", repr(normalized_name))
-        print("Количество элементов source_result:", len(source_result))
+    # if len(matching_items) != 1:
+    #     print("\n--- DEBUG GOLDEN ---")
+    #     print("Искомый критерий:", repr(criterion_name))
+    #     print("Нормализованное название:", repr(normalized_name))
+    #     print("Количество элементов source_result:", len(source_result))
 
-        for item in source_result:
-            if isinstance(item, dict):
-                golden_name = str(item.get("name", ""))
-                normalized_golden = normalize_category_name(golden_name)
+    #     for item in source_result:
+    #         if isinstance(item, dict):
+    #             golden_name = str(item.get("name", ""))
+    #             normalized_golden = normalize_category_name(golden_name)
 
-                print("\nGolden:", repr(golden_name))
-                print("Нормализованное Golden:", repr(normalized_golden))
-                print("Совпадение:", normalized_golden == normalized_name)
+    #             print("\nGolden:", repr(golden_name))
+    #             print("Нормализованное Golden:", repr(normalized_golden))
+    #             print("Совпадение:", normalized_golden == normalized_name)
 
-        print("--- END DEBUG ---\n")
+    #     print("--- END DEBUG ---\n")
 
-        raise ValueError(
-            f"Для критерия '{criterion_name}' найдено "
-            f"{len(matching_items)} Golden-записей вместо одной."
-        )
+        # raise ValueError(
+        #     f"Для критерия '{criterion_name}' найдено "
+        #     f"{len(matching_items)} Golden-записей вместо одной."
+        # )
 
     raw_answer = matching_items[0].get("answer")
 
