@@ -13,7 +13,7 @@ from typing import Any
 
 from classifier.llm import GigaChatClient
 from classifier.pension_criteria_model import GigaChatPensionCriteriaModel
-from classifier.pension_criteria import PENSION_CRITERIA
+from classifier.pension_criteria import CRITERIA_PDS
 
 
 # ============================================================
