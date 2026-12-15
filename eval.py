@@ -507,6 +507,19 @@ def process_record(
             # Сопоставление с Golden.
             # ------------------------------------------------
 
+            print("\n--- DEBUG RECORD STRUCTURE ---")
+            print("Ключи записи:", list(record.keys()))
+            print("result:", type(record.get("result")).__name__)
+            print("premarkup:", type(record.get("premarkup")).__name__)
+
+            if isinstance(record.get("premarkup"), dict):
+                print(
+                    "premarkup.classes:",
+                    len(record["premarkup"].get("classes", []))
+                )
+
+            print("--- END DEBUG RECORD STRUCTURE ---\n")
+
             source_result = record.get("result")
 
             criteria_evaluation = evaluate_criteria(
