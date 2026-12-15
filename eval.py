@@ -211,6 +211,36 @@ def validate_criteria(
         )
 
     if len(criteria) != len(expected_criteria):
+
+        from collections import Counter
+
+        actual_names = [
+            item.get("name", "")
+            for item in criteria
+        ]
+
+        expected_names = list(expected_criteria)
+
+        actual_counter = Counter(actual_names)
+        expected_counter = Counter(expected_names)
+
+        missing = expected_counter - actual_counter
+        duplicates = {
+            name: count
+            for name, count in actual_counter.items()
+            if count > 1
+        }
+        unexpected = actual_counter - expected_counter
+
+        if missing or duplicates or unexpected:
+            logging.error("Ожидаемое количество критериев: %s", len(expected_names))
+            logging.error("Полученное количество критериев: %s", len(actual_names))
+            logging.error("Отсутствующие критерии: %s", list(missing.elements()))
+            logging.error("Дублирующиеся критерии: %s", duplicates)
+            logging.error("Неожиданные критерии: %s", list(unexpected.elements()))
+
+
+
         raise ValueError(
             f"{node_name}: ожидалось {len(expected_criteria)} критериев, "
             f"получено {len(criteria)}."
